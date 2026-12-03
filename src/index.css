@@ -112,3 +112,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .svg-page { overflow: hidden; }
 .svg-page svg { display: block; width: 100% !important; height: auto !important; }
 .page-err { position: absolute; inset: 40% 12px auto; text-align: center; color: #e5484d; font-size: 13px; }
+
+/* PPT: 엔진이 '슬라이드 1장 높이'의 작은 상자 안에 전체 슬라이드를 넣어 첫 장만 보이던 문제
+   → 상자를 내용 높이만큼 늘려 모든 슬라이드를 PDF처럼 위아래로 넘겨 보게 함 */
+.pptx .pptx-preview-wrapper { height: auto !important; overflow: visible !important; background: transparent !important; }
+.pptx .pptx-preview-slide-wrapper { margin: 0 auto 12px !important; box-shadow: 0 1px 4px rgba(0,0,0,.15); background: #fff; }
