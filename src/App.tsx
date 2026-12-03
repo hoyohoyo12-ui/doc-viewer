@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ACCEPT, BADGE, kindOf, type Kind } from './lib/fileTypes';
 import { listenNativeFiles } from './lib/native';
+import { MAX_ZOOM, MIN_ZOOM, usePinchZoom } from './lib/usePinchZoom';
 import { clearRecent, formatSize, listRecent, removeRecent, saveRecent, takeSharedFile, type RecentDoc } from './lib/storage';
 
 // 형식별 뷰어는 필요할 때만 불러와 첫 실행을 빠르게
@@ -25,6 +26,8 @@ export default function App() {
   const [dragging, setDragging] = useState(false);
   const [pages, setPages] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const docRef = useRef<HTMLElement>(null);
+  usePinchZoom(docRef, zoom, setZoom, file);
 
   const refresh = useCallback(() => listRecent().then(setRecent), []);
 
@@ -82,18 +85,18 @@ export default function App() {
             {pages > 0 && <span className="meta">{pages}쪽</span>}
           </div>
           <div className="zoom">
-            <button className="icon-btn" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))} aria-label="축소">
+            <button className="icon-btn" onClick={() => setZoom((z) => Math.max(MIN_ZOOM, +(z - 0.25).toFixed(2)))} aria-label="축소">
               −
             </button>
             <button className="zoom-val" onClick={() => setZoom(1)}>
               {Math.round(zoom * 100)}%
             </button>
-            <button className="icon-btn" onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))} aria-label="확대">
+            <button className="icon-btn" onClick={() => setZoom((z) => Math.min(MAX_ZOOM, +(z + 0.25).toFixed(2)))} aria-label="확대">
               +
             </button>
           </div>
         </header>
-        <main className="doc">
+        <main className="doc" ref={docRef}>
           <Suspense fallback={<div className="msg">불러오는 중…</div>}>
             <DocBody kind={kind} file={file} zoom={zoom} onPages={setPages} />
           </Suspense>

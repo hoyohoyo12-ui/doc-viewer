@@ -70,14 +70,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .icon-btn.del { color: var(--muted); }
 .zoom { display: flex; align-items: center; flex: none; }
 .zoom-val { border: none; background: none; font-size: 12px; min-width: 44px; color: var(--muted); }
-.doc { padding: 8px; overflow-x: auto; }
+.doc { padding: 8px; overflow-x: auto; touch-action: pan-x pan-y; /* 핀치는 앱이 직접 처리 */ }
 .msg { max-width: 520px; margin: 40px auto; padding: 20px; text-align: center; color: var(--muted); background: var(--surface); border-radius: 14px; line-height: 1.6; }
 .msg.error { color: #e5484d; }
 .pw { display: block; width: 100%; margin: 12px 0; padding: 12px; font-size: 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
 .btn { padding: 10px 20px; border-radius: 10px; border: none; }
 .btn.primary { background: var(--accent); color: #fff; }
 
-.pdf-pages { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+/* 확대 시 왼쪽이 잘리지 않도록: 가운데 정렬은 margin auto로 (넘치면 스크롤 가능) */
+.pdf-pages { display: flex; flex-direction: column; gap: 10px; width: max-content; min-width: 100%; }
+.pdf-pages > .page { margin: 0 auto; }
 .page { position: relative; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.15); flex: none; }
 .page canvas { display: block; }
 .page-no { position: absolute; right: 6px; bottom: 6px; font-size: 11px; background: rgba(0,0,0,.45); color: #fff; padding: 1px 6px; border-radius: 6px; }
@@ -101,7 +103,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sheet td { border: 1px solid var(--line); padding: 4px 8px; white-space: nowrap; }
 .sheet tr:first-child td { background: var(--bg); font-weight: 600; position: sticky; top: 0; }
 
-.pptx { display: flex; flex-direction: column; align-items: center; }
+.pptx { width: max-content; min-width: 100%; display: flex; flex-direction: column; }
+.pptx > * { margin: 0 auto; }
 .text { white-space: pre-wrap; word-break: break-word; background: var(--surface); padding: 16px; border-radius: 10px; margin: 0; line-height: 1.6; font-family: ui-monospace, 'D2Coding', monospace; }
 .image { text-align: center; }
 .image img { max-width: none; }

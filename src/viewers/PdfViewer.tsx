@@ -109,8 +109,9 @@ function PdfPage({ doc, index, zoom, est }: { doc: PDFDocumentProxy; index: numb
       const avail = Math.min(window.innerWidth - 16, 1000);
       const cssScale = (avail / base.width) * zoom;
       let dpr = Math.min(window.devicePixelRatio || 1, 3);
-      // 아이폰은 캔버스 1장당 메모리 한도가 있어 너무 크면 하얗게 나옴 → 약 400만 픽셀로 제한
-      const MAX_PIXELS = 4_000_000;
+      // 캔버스 1장 크기 제한(아이폰은 메모리 한도가 빠듯함). 확대해도 글자가 선명하도록 넉넉히.
+      const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const MAX_PIXELS = isIOS ? 8_000_000 : 16_000_000;
       const px = base.width * cssScale * dpr * base.height * cssScale * dpr;
       if (px > MAX_PIXELS) dpr *= Math.sqrt(MAX_PIXELS / px);
       const vp = page.getViewport({ scale: cssScale * dpr });
