@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ACCEPT, BADGE, kindOf, type Kind } from './lib/fileTypes';
 import { listenNativeFiles } from './lib/native';
+import InstallGuide from './InstallGuide';
 import { MAX_ZOOM, MIN_ZOOM, usePinchZoom } from './lib/usePinchZoom';
 import { clearRecent, formatSize, listRecent, removeRecent, saveRecent, takeSharedFile, type RecentDoc } from './lib/storage';
 
@@ -129,6 +130,7 @@ export default function App() {
           </div>
         </div>
       </header>
+      <InstallGuide />
 
       <button className="open-card" onClick={() => inputRef.current?.click()}>
         <span className="plus">＋</span>

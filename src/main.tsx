@@ -4,6 +4,13 @@ import './index.css'
 import App from './App.tsx'
 import { isNative } from './lib/native'
 
+// 크롬의 '앱 설치' 창 이벤트는 화면이 뜨기 전에 올 수 있어 미리 받아둔다
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault()
+  window.__installPrompt = e as never
+  window.dispatchEvent(new Event('installpromptready'))
+})
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

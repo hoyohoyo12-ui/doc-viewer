@@ -117,3 +117,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
    → 상자를 내용 높이만큼 늘려 모든 슬라이드를 PDF처럼 위아래로 넘겨 보게 함 */
 .pptx .pptx-preview-wrapper { height: auto !important; overflow: visible !important; background: transparent !important; }
 .pptx .pptx-preview-slide-wrapper { margin: 0 auto 12px !important; box-shadow: 0 1px 4px rgba(0,0,0,.15); background: #fff; }
+
+/* 앱 설치 안내 카드 */
+.install { position: relative; margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; line-height: 1.5; }
+.install strong { display: block; font-size: 15px; }
+.install p { margin: 4px 0 10px; color: var(--muted); }
+.install small { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
+.install .x { position: absolute; top: 6px; right: 8px; border: none; background: none; font-size: 20px; color: var(--muted); }
+.install.warn { border-color: #f5a524; background: color-mix(in srgb, #f5a524 10%, var(--surface)); }
