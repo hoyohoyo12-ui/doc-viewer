@@ -18,6 +18,7 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
 from core import Index, IMAGE_EXTS
+from ocr import Ocr
 
 BASE = Path(__file__).resolve().parent
 CONFIG_PATH = Path(os.environ.get("PHOTO_FINDER_CONFIG", BASE / "config.json"))
@@ -30,6 +31,8 @@ DEFAULT_CONFIG = {
     "db_path": str(BASE / "index.db"),
     "allowed_networks": ["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"],
     "rescan_minutes": 30,
+    "ocr": True,            # 글자(OCR) 보조 비교 사용(Tesseract 필요, 없으면 자동으로 꺼짐)
+    "tesseract_cmd": None,  # Tesseract 실행 파일 경로(자동 탐색 실패 시에만 지정)
 }
 
 
@@ -42,7 +45,8 @@ def load_config() -> dict:
 
 cfg = load_config()
 ALLOWED = [ipaddress.ip_network(n) for n in cfg["allowed_networks"]]
-index = Index(cfg["db_path"], cfg["folders"])
+ocr = Ocr(cfg.get("tesseract_cmd")) if cfg.get("ocr", True) else None
+index = Index(cfg["db_path"], cfg["folders"], ocr)
 app = FastAPI(title="사진 대조 검색", docs_url=None, redoc_url=None, openapi_url=None)
 
 
@@ -85,7 +89,8 @@ def home():
 @app.get("/status")
 def status():
     st = index.scan_state
-    return {"indexed": len(index.entries), "folders": index.folders, **st}
+    ocr_info = {"enabled": index.ocr_on, "note": (ocr.reason if ocr else "설정에서 꺼져 있음")}
+    return {"indexed": len(index.entries), "folders": index.folders, "ocr": ocr_info, **st}
 
 
 @app.post("/reindex")
@@ -168,6 +173,7 @@ PAGE = """<!doctype html>
  a{color:var(--pri)} small{color:var(--mute)}
  #stat{font-size:12.5px;color:var(--mute)}
  .spin{display:none;margin-top:10px;color:var(--mute)}
+ .txt{font-size:12.5px;margin-top:3px} .txt.ok{color:var(--ok)} .txt.mismatch{color:var(--bad)}
 </style></head><body>
 <header><h1>사진 대조 검색</h1><p>사내 공유폴더에 같은 사진이 있는지 찾아줍니다 (사내망 전용)</p></header>
 <main>
@@ -200,6 +206,12 @@ async function send(file){
   }catch(e){show({verdict:'error',message:String(e.message||e),results:[]})}
   $('spin').style.display='none';
 }
+function txt(r){
+  const t=r.text; if(!t)return '';
+  if(t.status==='ok')return `<div class="txt ok">🔤 글자(노선명·거리)도 일치</div>`;
+  if(t.status==='mismatch')return `<div class="txt mismatch">⚠️ 그림은 비슷하나 <b>글자가 다릅니다</b>: ${esc(t.unmatched.join(', '))} 이(가) 이 문서에 없음</div>`;
+  return '';
+}
 function show(d){
   let h=`<p class="verdict ${d.verdict}">${label[d.verdict]||''}</p>`;
   if(d.message)h+=`<p>${esc(d.message)}</p>`;
@@ -208,8 +220,9 @@ function show(d){
     const [c,t]=tag[r.level]||tag.weak;
     h+=`<div class="res"><img src="/thumb/${r.id}" alt="">
      <div><span class="tag ${c}">${r.exact?'동일 파일':t}</span> <b>${r.exact?'':'일치점 '+r.inliers+'개'}</b>
-     <div class="p">${esc(r.path)}</div><a href="/file/${r.id}" target="_blank">원본 열기</a></div></div>`;
+     <div class="p">${esc(r.path)}</div>${txt(r)}<a href="/file/${r.id}" target="_blank">원본 열기</a></div></div>`;
   }
+  if(d.text_note)h+=`<div class="txt mismatch">${esc(d.text_note)}</div>`;
   if(d.elapsed_ms!==undefined)h+=`<small>검색 ${d.elapsed_ms}ms · 색인 ${d.indexed}장 · 특징점 ${d.query_features}개</small>`;
   $('out').innerHTML=h;$('out').style.display='block';
 }
@@ -217,6 +230,7 @@ $('cam').onchange=e=>send(e.target.files[0]);$('gal').onchange=e=>send(e.target.
 async function stat(){
   try{const s=await(await fetch('/status')).json();
    let t=`색인된 사진 ${s.indexed}장`+(s.running?` · 스캔 중 ${s.done}/${s.total}`:(s.last?` · 마지막 스캔 ${s.last}`:''));
+   t+=s.ocr&&s.ocr.enabled?' · 글자 비교 켜짐':` · 글자 비교 꺼짐${s.ocr&&s.ocr.note?' ('+esc(s.ocr.note)+')':''}`;
    if(s.errors&&s.errors.length)t+=`<br>⚠️ ${esc(s.errors[0])}`+(s.errors.length>1?` 외 ${s.errors.length-1}건`:'');
    $('stat').innerHTML=t;
   }catch(e){}

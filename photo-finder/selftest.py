@@ -2,6 +2,7 @@
 import os, tempfile
 import cv2, numpy as np
 from core import Index
+from ocr import Ocr
 
 def fake_map(seed):
     r = np.random.default_rng(seed)
@@ -36,4 +37,27 @@ with tempfile.TemporaryDirectory() as d:
     r = ix.search(shoot(fake_map(99)))
     good = r["verdict"] == "none"
     print("없는 사진 ->", r["verdict"], "OK" if good else "FAIL"); ok &= good
+
+    # ---- OCR 보조 비교: 배경은 같고 '노선 라벨의 거리(숫자)'만 다른 두 문서를 구분하는가
+    ocr = Ocr()
+    if not ocr.available:
+        print("OCR 보조 비교 -> SKIP (Tesseract 미설치:", ocr.reason + ")")
+        raise SystemExit(0 if ok else 1)
+
+    def labeled(nums):
+        im = fake_map(5)
+        for k, (x, y) in enumerate([(300, 250), (1150, 600), (600, 1100)]):
+            cv2.rectangle(im, (x, y), (x + 420, y + 70), (32, 18, 122), -1)             # 자주색 머리띠
+            cv2.putText(im, f"ROUTE {k + 1}", (x + 25, y + 50), cv2.FONT_HERSHEY_SIMPLEX, 1.4, (255, 255, 255), 3)
+            cv2.rectangle(im, (x, y + 70), (x + 420, y + 140), (255, 255, 255), -1)      # 흰 칸
+            cv2.putText(im, f"L={nums[k]}km", (x + 40, y + 120), cv2.FONT_HERSHEY_SIMPLEX, 1.5, (20, 20, 20), 3)
+        return im
+    d2 = os.path.join(d, "ocr"); os.makedirs(d2)
+    cv2.imencode(".png", labeled(["2.79", "7.02", "5.59"]))[1].tofile(os.path.join(d2, "A.png"))
+    cv2.imencode(".png", labeled(["3.41", "8.76", "6.13"]))[1].tofile(os.path.join(d2, "B.png"))
+    ix2 = Index(os.path.join(d, "o.db"), [d2], ocr); ix2.scan()
+    r = ix2.search(shoot(labeled(["2.79", "7.02", "5.59"])))
+    lv = {os.path.basename(x["path"]): x["level"] for x in r["results"]}
+    good = lv.get("A.png") == "found" and lv.get("B.png") == "maybe"      # B는 그림은 같지만 글자가 달라 강등
+    print("글자 비교 ->", lv, "OK" if good else "FAIL"); ok &= good
     raise SystemExit(0 if ok else 1)

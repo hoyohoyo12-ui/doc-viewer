@@ -5,5 +5,6 @@
   ],
   "host": "0.0.0.0",
   "port": 8000,
-  "rescan_minutes": 30
+  "rescan_minutes": 30,
+  "ocr": true
 }
