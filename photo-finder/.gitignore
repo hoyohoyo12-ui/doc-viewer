@@ -1,0 +1,4 @@
+config.json
+index.db
+venv/
+__pycache__/
