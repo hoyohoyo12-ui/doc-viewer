@@ -125,3 +125,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .install small { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
 .install .x { position: absolute; top: 6px; right: 8px; border: none; background: none; font-size: 20px; color: var(--muted); }
 .install.warn { border-color: #f5a524; background: color-mix(in srgb, #f5a524 10%, var(--surface)); }
+
+/* PDF 링크: 보이지 않는 터치 영역 (누르면 살짝 파랗게) */
+.pdf-link { position: absolute; display: block; z-index: 2; border-radius: 2px; -webkit-tap-highlight-color: rgba(37, 99, 235, .25); }
+.pdf-link:active, .pdf-link:focus-visible { background: rgba(37, 99, 235, .18); outline: none; }
+.page { scroll-margin-top: 64px; } /* 링크로 이동할 때 위쪽 제목줄에 가리지 않게 */

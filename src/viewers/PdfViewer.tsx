@@ -87,6 +87,7 @@ function PdfPage({ doc, index, zoom, est }: { doc: PDFDocumentProxy; index: numb
   const [visible, setVisible] = useState(false);
   const [size, setSize] = useState(est);
   const [failed, setFailed] = useState('');
+  const [links, setLinks] = useState<PageLink[] | null>(null);
 
   // 화면 근처에 왔을 때만 그린다 (수백 페이지 PDF도 가볍게)
   useEffect(() => {
@@ -106,6 +107,7 @@ function PdfPage({ doc, index, zoom, est }: { doc: PDFDocumentProxy; index: numb
       if (cancelled) return;
       const base = page.getViewport({ scale: 1 });
       setSize({ w: base.width, h: base.height });
+      if (links === null) readLinks(page, base).then((l) => !cancelled && setLinks(l)).catch(() => setLinks([]));
       const avail = Math.min(window.innerWidth - 16, 1000);
       const cssScale = (avail / base.width) * zoom;
       let dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -140,8 +142,82 @@ function PdfPage({ doc, index, zoom, est }: { doc: PDFDocumentProxy; index: numb
   return (
     <div ref={holder} className="page" style={{ width: w, height: h }} data-page={index}>
       {visible && <canvas ref={canvasRef} style={{ width: w, height: h }} />}
+      {links?.map((l, i) => (
+        <a
+          key={i}
+          className="pdf-link"
+          style={{ left: `${l.x * 100}%`, top: `${l.y * 100}%`, width: `${l.w * 100}%`, height: `${l.h * 100}%` }}
+          href={l.url ?? '#'}
+          target={l.url ? '_blank' : undefined}
+          rel="noopener noreferrer"
+          title={l.url ?? '문서 안 다른 쪽으로 이동'}
+          onClick={(e) => {
+            if (l.url) return; // 웹주소·메일·전화: 브라우저가 연다
+            e.preventDefault();
+            goToDest(doc, l.dest);
+          }}
+        />
+      ))}
       {failed && <span className="page-err">{index}쪽 표시 오류: {failed}</span>}
       <span className="page-no">{index}</span>
     </div>
   );
+}
+
+// ───────── PDF 안의 링크 ─────────
+interface PageLink {
+  x: number; // 페이지 대비 비율(0~1) → 확대해도 위치가 그대로 맞음
+  y: number;
+  w: number;
+  h: number;
+  url?: string; // 외부 링크
+  dest?: unknown; // 문서 안 이동 위치
+}
+
+const SAFE_URL = /^(https?:|mailto:|tel:)/i; // javascript: 같은 위험한 주소는 무시
+
+async function readLinks(
+  page: Awaited<ReturnType<PDFDocumentProxy['getPage']>>,
+  base: ReturnType<Awaited<ReturnType<PDFDocumentProxy['getPage']>>['getViewport']>,
+): Promise<PageLink[]> {
+  const annots = (await page.getAnnotations({ intent: 'display' })) as Array<{
+    subtype?: string;
+    rect?: number[];
+    url?: string;
+    unsafeUrl?: string;
+    dest?: unknown;
+  }>;
+  const out: PageLink[] = [];
+  for (const a of annots) {
+    if (a.subtype !== 'Link' || !a.rect) continue;
+    const url = a.url ?? a.unsafeUrl;
+    const external = url && SAFE_URL.test(url) ? url : undefined;
+    if (!external && a.dest == null) continue;
+    const [x1, y1] = base.convertToViewportPoint(a.rect[0], a.rect[1]) as number[];
+    const [x2, y2] = base.convertToViewportPoint(a.rect[2], a.rect[3]) as number[];
+    const left = Math.min(x1, x2);
+    const top = Math.min(y1, y2);
+    out.push({
+      x: left / base.width,
+      y: top / base.height,
+      w: Math.abs(x2 - x1) / base.width,
+      h: Math.abs(y2 - y1) / base.height,
+      url: external,
+      dest: external ? undefined : a.dest,
+    });
+  }
+  return out;
+}
+
+async function goToDest(doc: PDFDocumentProxy, dest: unknown) {
+  try {
+    const explicit = typeof dest === 'string' ? await doc.getDestination(dest) : (dest as unknown[]);
+    if (!Array.isArray(explicit) || explicit[0] == null) return;
+    const ref = explicit[0];
+    const pageIndex =
+      typeof ref === 'number' ? ref : await doc.getPageIndex(ref as Parameters<PDFDocumentProxy['getPageIndex']>[0]);
+    document.querySelector(`.page[data-page="${pageIndex + 1}"]`)?.scrollIntoView({ block: 'start' });
+  } catch (e) {
+    console.warn('PDF 링크 이동 실패', dest, e); // 이동할 곳을 못 찾으면 무시
+  }
 }

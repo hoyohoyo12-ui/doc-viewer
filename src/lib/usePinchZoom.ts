@@ -40,6 +40,7 @@ export function usePinchZoom(
     let mid = { x: 0, y: 0 };
     let content: HTMLElement | null = null;
     let lastTap = 0;
+    let lastPos = { x: 0, y: 0 };
 
     const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
 
@@ -77,7 +78,15 @@ export function usePinchZoom(
       } else if (e.touches.length === 1) {
         // 더블탭: 100% ↔ 250%
         const now = Date.now();
-        if (now - lastTap < 300) {
+        const t0 = e.touches[0];
+        // 링크를 누른 경우는 확대하지 않음 (링크가 열려야 함)
+        if ((e.target as Element | null)?.closest?.('a')) {
+          lastTap = 0;
+          return;
+        }
+        const near = Math.hypot(t0.clientX - lastPos.x, t0.clientY - lastPos.y) < 40; // 같은 자리를 두 번
+        lastPos = { x: t0.clientX, y: t0.clientY };
+        if (now - lastTap < 300 && near) {
           e.preventDefault();
           const t = e.touches[0];
           const target = zoomRef.current > 1.1 ? 1 : 2.5;
